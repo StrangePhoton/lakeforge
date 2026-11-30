@@ -41,6 +41,13 @@ def resolve_benchmarks_dir(benchmarks_dir: Path) -> Path:
     return benchmarks_dir.resolve()
 
 
+def resolve_fabric_dir(fabric_dir: Path) -> Path:
+    """Return the Fabric target directory when the path does not climb out of it."""
+    if ".." in fabric_dir.parts:
+        raise ValueError("fabric directory must stay inside the fabric directory")
+    return fabric_dir.resolve()
+
+
 def resolve_lineage_dir(lineage_dir: Path) -> Path:
     """Return the lineage directory when the path does not climb out of it."""
     if ".." in lineage_dir.parts:

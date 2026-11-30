@@ -2,6 +2,8 @@
 
 Status: implemented.
 
+The Fabric comparison is [Milestone 13](milestone-13.md).
+
 `lakeforge bench` compares one unpartitioned Delta table with one partitioned by `event_date`. Both tables hold the same telemetry-shaped rows, produced in the local Spark session with `range`. The medallion tables stay unpartitioned. `tiny`, `dev`, and `large` are unchanged. The methodology is [benchmarks/methodology.md](../../benchmarks/methodology.md). The decision is in [ADR 0019](../adr/0019-benchmark-scope.md).
 
 ## Measured runs

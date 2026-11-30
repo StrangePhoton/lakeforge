@@ -13,6 +13,7 @@ from lakeforge.ingest.pipeline import run_generate, run_ingest, run_pipeline
 from lakeforge.lakehouse.benchmark import SCALES, run_benchmark
 from lakeforge.lakehouse.bronze import run_bronze
 from lakeforge.lakehouse.contract import run_contract
+from lakeforge.lakehouse.fabric import run_fabric
 from lakeforge.lakehouse.gold import run_gold
 from lakeforge.lakehouse.lineage import run_lineage
 from lakeforge.lakehouse.product import run_product
@@ -84,6 +85,8 @@ def main(argv: list[str] | None = None) -> int:
             run_lineage(settings, landing_run)
         elif args.command == "bench":
             run_benchmark(settings, args.scale)
+        elif args.command == "fabric":
+            run_fabric(settings)
         else:
             parser.error(f"unknown command {args.command}")
     except (OperationalError, ValueError, OSError) as exc:
@@ -169,6 +172,12 @@ def _build_parser() -> argparse.ArgumentParser:
     bench.add_argument("--scale", choices=tuple(SCALES), required=True)
     bench.add_argument("--benchmarks-dir", type=Path, default=None)
     bench.add_argument("--seed", type=int, default=None)
+
+    fabric = commands.add_parser(
+        "fabric",
+        help="Write the undeployed Fabric target for the current catalog",
+    )
+    fabric.add_argument("--fabric-dir", type=Path, default=None)
     return parser
 
 
@@ -205,6 +214,7 @@ def _settings_from_args(args: argparse.Namespace) -> Settings:
     products_dir = _optional_path(args, "products_dir")
     lineage_dir = _optional_path(args, "lineage_dir")
     benchmarks_dir = _optional_path(args, "benchmarks_dir")
+    fabric_dir = _optional_path(args, "fabric_dir")
     kafka_bootstrap = _optional_str(args, "kafka_bootstrap")
     profile = _optional_profile(args)
     anomalies = current.anomalies and not bool(getattr(args, "no_anomalies", False))
@@ -224,6 +234,7 @@ def _settings_from_args(args: argparse.Namespace) -> Settings:
         products_dir=current.products_dir if products_dir is None else products_dir,
         lineage_dir=current.lineage_dir if lineage_dir is None else lineage_dir,
         benchmarks_dir=current.benchmarks_dir if benchmarks_dir is None else benchmarks_dir,
+        fabric_dir=current.fabric_dir if fabric_dir is None else fabric_dir,
         kafka_bootstrap=(current.kafka_bootstrap if kafka_bootstrap is None else kafka_bootstrap),
         log_level=current.log_level,
         seed=current.seed if seed is None else seed,

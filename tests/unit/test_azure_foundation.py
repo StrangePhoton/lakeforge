@@ -5,6 +5,7 @@ _ROOT = Path(__file__).resolve().parents[2]
 _AZURE = _ROOT / "infra" / "azure"
 _FORBIDDEN = (
     "azurerm_eventhub",
+    "azurerm_fabric_capacity",
     "azurerm_key_vault_secret",
     "azurerm_log_analytics",
     "azurerm_virtual_network",
