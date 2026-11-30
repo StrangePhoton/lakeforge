@@ -21,6 +21,7 @@ _ENV_KEYS = (
     "LAKEFORGE_LINEAGE_DIR",
     "LAKEFORGE_BENCHMARKS_DIR",
     "LAKEFORGE_FABRIC_DIR",
+    "LAKEFORGE_QUERIES_DIR",
     "LAKEFORGE_LOG_LEVEL",
     "LAKEFORGE_SEED",
     "LAKEFORGE_PROFILE",
@@ -57,6 +58,7 @@ def test_defaults(isolated_env: None) -> None:
     assert settings.lineage_dir.as_posix() == "data/lineage"
     assert settings.benchmarks_dir.as_posix() == "data/benchmarks"
     assert settings.fabric_dir.as_posix() == "data/fabric"
+    assert settings.queries_dir.as_posix() == "data/queries"
     assert settings.log_level == "INFO"
     assert settings.seed == 42
     assert settings.profile == "dev"

@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     lineage_dir: Path = Path("data/lineage")
     benchmarks_dir: Path = Path("data/benchmarks")
     fabric_dir: Path = Path("data/fabric")
+    queries_dir: Path = Path("data/queries")
     kafka_bootstrap: str = "localhost:19092"
     log_level: LogLevel = "INFO"
     seed: int = Field(default=42, ge=0)

@@ -41,6 +41,13 @@ def resolve_benchmarks_dir(benchmarks_dir: Path) -> Path:
     return benchmarks_dir.resolve()
 
 
+def resolve_queries_dir(queries_dir: Path) -> Path:
+    """Return the query output directory when the path does not climb out of it."""
+    if ".." in queries_dir.parts:
+        raise ValueError("queries directory must stay inside the queries directory")
+    return queries_dir.resolve()
+
+
 def resolve_fabric_dir(fabric_dir: Path) -> Path:
     """Return the Fabric target directory when the path does not climb out of it."""
     if ".." in fabric_dir.parts:

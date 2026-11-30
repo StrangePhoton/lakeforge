@@ -18,6 +18,7 @@ from lakeforge.lakehouse.gold import run_gold
 from lakeforge.lakehouse.lineage import run_lineage
 from lakeforge.lakehouse.product import run_product
 from lakeforge.lakehouse.quality import run_quality
+from lakeforge.lakehouse.query import run_query
 from lakeforge.lakehouse.silver import run_silver
 from lakeforge.lakehouse.stream import run_publish, run_stream
 from lakeforge.logging import configure_logging
@@ -87,6 +88,11 @@ def main(argv: list[str] | None = None) -> int:
             run_benchmark(settings, args.scale)
         elif args.command == "fabric":
             run_fabric(settings)
+        elif args.command == "query":
+            products_run = _optional_path(args, "products_run")
+            if products_run is None or not isinstance(args.product, str):
+                raise ValueError("product and products run are required")
+            run_query(settings, args.product, products_run)
         else:
             parser.error(f"unknown command {args.command}")
     except (OperationalError, ValueError, OSError) as exc:
@@ -178,6 +184,12 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Write the undeployed Fabric target for the current catalog",
     )
     fabric.add_argument("--fabric-dir", type=Path, default=None)
+
+    query = commands.add_parser("query", help="Read one published product")
+    query.add_argument("--product", required=True)
+    query.add_argument("--products-run", type=Path, required=True)
+    query.add_argument("--products-dir", type=Path, default=None)
+    query.add_argument("--queries-dir", type=Path, default=None)
     return parser
 
 
@@ -215,6 +227,7 @@ def _settings_from_args(args: argparse.Namespace) -> Settings:
     lineage_dir = _optional_path(args, "lineage_dir")
     benchmarks_dir = _optional_path(args, "benchmarks_dir")
     fabric_dir = _optional_path(args, "fabric_dir")
+    queries_dir = _optional_path(args, "queries_dir")
     kafka_bootstrap = _optional_str(args, "kafka_bootstrap")
     profile = _optional_profile(args)
     anomalies = current.anomalies and not bool(getattr(args, "no_anomalies", False))
@@ -235,6 +248,7 @@ def _settings_from_args(args: argparse.Namespace) -> Settings:
         lineage_dir=current.lineage_dir if lineage_dir is None else lineage_dir,
         benchmarks_dir=current.benchmarks_dir if benchmarks_dir is None else benchmarks_dir,
         fabric_dir=current.fabric_dir if fabric_dir is None else fabric_dir,
+        queries_dir=current.queries_dir if queries_dir is None else queries_dir,
         kafka_bootstrap=(current.kafka_bootstrap if kafka_bootstrap is None else kafka_bootstrap),
         log_level=current.log_level,
         seed=current.seed if seed is None else seed,

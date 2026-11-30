@@ -1,3 +1,4 @@
+import json
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -10,6 +11,7 @@ from lakeforge.ingest.landing import write_landing_run
 from lakeforge.lakehouse.bronze import run_bronze
 from lakeforge.lakehouse.product import run_product
 from lakeforge.lakehouse.quality import run_quality
+from lakeforge.lakehouse.query import run_query
 from lakeforge.lakehouse.session import build_session
 from lakeforge.lakehouse.silver import run_silver
 from lakeforge.synthetic.generator import generate_dataset
@@ -57,6 +59,7 @@ def test_tiny_products_count_passed_telemetry_only(
         silver_dir=tmp_path / "silver",
         quality_dir=tmp_path / "quality",
         products_dir=tmp_path / "products",
+        queries_dir=tmp_path / "queries",
         contracts_dir=tmp_path / "contracts",
     )
     bronze = run_bronze(settings, run_dir, spark=spark_session)
@@ -104,6 +107,24 @@ def test_tiny_products_count_passed_telemetry_only(
     assert '"version": 1' in manifest
     assert "fleet.vehicle_activity" in manifest
     assert not (tmp_path / "gold").exists()
+
+    queried = run_query(
+        settings,
+        "fleet.vehicle_activity",
+        published.products_dir,
+        spark=spark_session,
+    )
+    document = json.loads(
+        (queried.queries_dir / "fleet.vehicle_activity.json").read_text(encoding="utf-8")
+    )
+    queried_rows = {row["vehicle_id"]: row for row in document["rows"]}
+
+    assert document["product"] == "fleet.vehicle_activity"
+    assert document["run_id"] == "product-tiny"
+    assert document["columns"][0] == "vehicle_id"
+    assert set(queried_rows) == {"VEH-0001", "VEH-0002", "VEH-0003", "VEH-0004"}
+    assert queried_rows["VEH-0001"]["event_count"] == 20
+    assert set(queried_rows["VEH-0001"]) == set(document["columns"])
 
 
 def _activity(row: object) -> tuple[int, int, int, int]:
