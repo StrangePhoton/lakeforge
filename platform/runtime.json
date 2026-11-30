@@ -1,0 +1,6 @@
+{
+  "orchestrator": "docker-compose",
+  "services": ["postgres", "kafka"],
+  "spark": "local[1]",
+  "kubernetes": false
+}

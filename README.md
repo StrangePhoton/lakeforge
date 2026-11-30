@@ -2,7 +2,7 @@
 
 Open-source reference architecture for an industrial fleet lakehouse. The domain is synthetic: vehicles, telemetry, and, in later milestones, maintenance and operations. No employer data belongs in this repository.
 
-Milestone 13 is a local operational source, a JSONL landing zone, published data contracts, Bronze, Silver, and Gold Delta tables, telemetry quality checks, a local Kafka stream for telemetry, three quality-gated domain products, a lineage record built from those manifests, a local layout benchmark for telemetry, and a Terraform root for a development resource group, an ADLS Gen2 account, a Premium Databricks workspace, and a Key Vault with no stored secrets. `lakeforge fabric` writes an undeployed OneLake target for that catalog. Gold stays the unfiltered activity snapshot. The real Azure apply stays idle. Event Hubs is not in the root. `terraform test` applies that module to a mocked provider.
+Milestone 14 is a local operational source, a JSONL landing zone, published data contracts, Bronze, Silver, and Gold Delta tables, telemetry quality checks, a local Kafka stream for telemetry, three quality-gated domain products, a lineage record built from those manifests, a local layout benchmark for telemetry, and a Terraform root for a development resource group, an ADLS Gen2 account, a Premium Databricks workspace, and a Key Vault with no stored secrets. `lakeforge fabric` writes an undeployed OneLake target for that catalog. PostgreSQL and Kafka run from Docker Compose, and Spark stays `local[1]`. Kubernetes is not used. Gold stays the unfiltered activity snapshot. The real Azure apply stays idle. Event Hubs is not in the root. `terraform test` applies that module to a mocked provider.
 
 ```
 synthetic generator
@@ -63,9 +63,10 @@ telemetry JSONL can also be published to local Kafka and loaded by Structured St
 | Azure Event Hubs | Left out; a Standard namespace bills for every hour it exists |
 | Fabric | Compared; no capacity, because an F SKU bills while it is running |
 | OpenTelemetry, Prometheus, Grafana | Planned |
-| Kubernetes, ForgeFlow | Planned |
+| Kubernetes | Declined; Compose runs PostgreSQL and Kafka, and Spark stays `local[1]` |
+| ForgeFlow | Planned |
 
-Architecture: [docs/architecture/overview.md](docs/architecture/overview.md). Milestone 13 detail: [docs/architecture/milestone-13.md](docs/architecture/milestone-13.md). Decisions: [docs/adr](docs/adr).
+Architecture: [docs/architecture/overview.md](docs/architecture/overview.md). Milestone 14 detail: [docs/architecture/milestone-14.md](docs/architecture/milestone-14.md). Decisions: [docs/adr](docs/adr).
 
 ## Prerequisites
 
