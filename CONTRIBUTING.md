@@ -30,7 +30,7 @@ terraform -chdir=infra/azure test
 
 `uv run ruff format .` applies the formatter.
 
-Integration tests expect PostgreSQL. They skip when the server cannot be reached, with the command `docker compose up -d --wait`. Authentication and schema errors fail the test. GitHub Actions runs the integration tests against a PostgreSQL 17.11 service and must not skip them.
+Integration tests expect PostgreSQL. They skip when the server cannot be reached, with the command `docker compose up -d --wait`. Authentication and schema errors fail the test. GitHub Actions runs the integration tests against a PostgreSQL 17.11 service and must not skip them. Spark integration tests share one session from `tests/integration/conftest.py` and pass it into the command. The command stops a session only when it created that session.
 
 ## Scope
 

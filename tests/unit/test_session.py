@@ -5,6 +5,8 @@ import pytest
 
 import lakeforge.lakehouse.session as session
 
+_LAKEHOUSE = Path(__file__).resolve().parents[2] / "src" / "lakeforge" / "lakehouse"
+
 
 def test_ivy_settings_try_the_google_mirror_before_maven_central() -> None:
     text = session._ivy_settings_path().read_text(encoding="utf-8")
@@ -30,3 +32,15 @@ def test_prepare_process_appends_ipv4_once(
     options = os.environ["JAVA_TOOL_OPTIONS"]
     assert options.startswith("-Dfile.encoding=UTF-8")
     assert options.count("-Djava.net.preferIPv4Stack=true") == 1
+
+
+def test_commands_stop_only_sessions_they_create() -> None:
+    stops = 0
+    for path in sorted(_LAKEHOUSE.glob("*.py")):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for index, line in enumerate(lines):
+            if line.strip() != "session.stop()":
+                continue
+            stops += 1
+            assert lines[index - 1].strip() == "if spark is None:", path.name
+    assert stops > 0

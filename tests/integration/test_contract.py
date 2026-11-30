@@ -1,5 +1,4 @@
 import json
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -8,18 +7,9 @@ from pyspark.sql import SparkSession
 from lakeforge.config import Settings
 from lakeforge.lakehouse.bronze import run_bronze
 from lakeforge.lakehouse.catalog import DATASETS
-from lakeforge.lakehouse.session import build_session
 from lakeforge.lakehouse.silver import run_silver
 
 pytestmark = pytest.mark.spark
-
-
-@pytest.fixture(scope="module")
-def spark_session(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SparkSession]:
-    warehouse = tmp_path_factory.mktemp("spark-warehouse")
-    session = build_session(warehouse_dir=warehouse)
-    yield session
-    session.stop()
 
 
 def test_optional_payload_round_trips_and_stays_null_when_omitted(

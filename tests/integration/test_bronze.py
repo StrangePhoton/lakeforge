@@ -1,5 +1,4 @@
 import json
-from collections.abc import Iterator
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -10,21 +9,12 @@ from lakeforge.config import Settings
 from lakeforge.ingest.landing import write_landing_run
 from lakeforge.lakehouse.bronze import run_bronze
 from lakeforge.lakehouse.catalog import DATASETS, LANDING_RUN_COLUMN
-from lakeforge.lakehouse.session import build_session
 from lakeforge.synthetic.generator import generate_dataset
 
 pytestmark = pytest.mark.spark
 
 _STARTED = datetime(2026, 1, 12, 12, 0, tzinfo=UTC)
 _FINISHED = datetime(2026, 1, 12, 12, 0, 2, tzinfo=UTC)
-
-
-@pytest.fixture(scope="module")
-def spark_session(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SparkSession]:
-    warehouse = tmp_path_factory.mktemp("spark-warehouse")
-    session = build_session(warehouse_dir=warehouse)
-    yield session
-    session.stop()
 
 
 def test_tiny_landing_round_trips_into_delta(

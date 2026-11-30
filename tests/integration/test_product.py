@@ -1,5 +1,4 @@
 import json
-from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -12,7 +11,6 @@ from lakeforge.lakehouse.bronze import run_bronze
 from lakeforge.lakehouse.product import run_product
 from lakeforge.lakehouse.quality import run_quality
 from lakeforge.lakehouse.query import run_query
-from lakeforge.lakehouse.session import build_session
 from lakeforge.lakehouse.silver import run_silver
 from lakeforge.synthetic.generator import generate_dataset
 
@@ -21,14 +19,6 @@ pytestmark = pytest.mark.spark
 _STARTED = datetime(2026, 1, 12, 12, 0, tzinfo=UTC)
 _FINISHED = datetime(2026, 1, 12, 12, 0, 2, tzinfo=UTC)
 _LATE = datetime(2026, 1, 11, 20, 45, tzinfo=UTC)
-
-
-@pytest.fixture(scope="module")
-def spark_session(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SparkSession]:
-    warehouse = tmp_path_factory.mktemp("spark-warehouse")
-    session = build_session(warehouse_dir=warehouse)
-    yield session
-    session.stop()
 
 
 def test_tiny_products_count_passed_telemetry_only(

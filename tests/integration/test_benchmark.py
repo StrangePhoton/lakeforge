@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
+from pyspark.sql import SparkSession
 
 from lakeforge.config import Settings
 from lakeforge.lakehouse.benchmark import run_benchmark
@@ -16,10 +17,11 @@ _SECONDS = (
 )
 
 
-def test_smoke_compares_the_two_layouts(tmp_path: Path) -> None:
+def test_smoke_compares_the_two_layouts(spark_session: SparkSession, tmp_path: Path) -> None:
     settings = Settings(_env_file=None, benchmarks_dir=tmp_path / "benchmarks", seed=42)
 
-    result = run_benchmark(settings, "smoke")
+    result = run_benchmark(settings, "smoke", spark=spark_session)
+    assert SparkSession.getActiveSession() is spark_session
 
     document = json.loads(result.result_path.read_text(encoding="utf-8"))
     assert document["scale"] == "smoke"

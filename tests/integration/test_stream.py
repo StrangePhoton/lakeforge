@@ -1,6 +1,5 @@
 import json
 import socket
-from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -9,7 +8,6 @@ from pyspark.sql import SparkSession
 
 from lakeforge.config import Settings
 from lakeforge.ingest.landing import write_landing_run
-from lakeforge.lakehouse.session import build_session
 from lakeforge.lakehouse.stream import TELEMETRY_TOPIC, run_publish, run_stream
 from lakeforge.synthetic.generator import generate_dataset
 
@@ -18,14 +16,6 @@ pytestmark = [pytest.mark.spark, pytest.mark.kafka]
 _STARTED = datetime(2026, 1, 12, 12, 0, tzinfo=UTC)
 _FINISHED = datetime(2026, 1, 12, 12, 0, 2, tzinfo=UTC)
 _BOOTSTRAP = "localhost:19092"
-
-
-@pytest.fixture(scope="module")
-def spark_session(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SparkSession]:
-    warehouse = tmp_path_factory.mktemp("spark-warehouse")
-    session = build_session(warehouse_dir=warehouse)
-    yield session
-    session.stop()
 
 
 def test_tiny_telemetry_streams_once_per_event_id(

@@ -66,7 +66,7 @@ telemetry JSONL can also be published to local Kafka and loaded by Structured St
 | Kubernetes | Declined; Compose runs PostgreSQL and Kafka, and Spark stays `local[1]` |
 | ForgeFlow | A local product read; LakeForge does not import ForgeFlow |
 
-Architecture: [docs/architecture/overview.md](docs/architecture/overview.md). Milestone 15 detail: [docs/architecture/milestone-15.md](docs/architecture/milestone-15.md). Decisions: [docs/adr](docs/adr).
+Architecture: [docs/architecture/overview.md](docs/architecture/overview.md). Milestone 16 detail: [docs/architecture/milestone-16.md](docs/architecture/milestone-16.md). The ForgeFlow boundary is [docs/architecture/milestone-15.md](docs/architecture/milestone-15.md). Decisions: [docs/adr](docs/adr).
 
 ## Prerequisites
 

@@ -1,5 +1,4 @@
 import json
-from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -12,7 +11,6 @@ from lakeforge.lakehouse.bronze import run_bronze
 from lakeforge.lakehouse.catalog import DATASETS, GOLD_TABLES, LANDING_RUN_COLUMN
 from lakeforge.lakehouse.gold import run_gold
 from lakeforge.lakehouse.schema import bronze_schema
-from lakeforge.lakehouse.session import build_session
 from lakeforge.lakehouse.silver import run_silver
 from lakeforge.synthetic.generator import generate_dataset
 
@@ -21,14 +19,6 @@ pytestmark = pytest.mark.spark
 _STARTED = datetime(2026, 1, 12, 12, 0, tzinfo=UTC)
 _FINISHED = datetime(2026, 1, 12, 12, 0, 2, tzinfo=UTC)
 _RECEIVED = datetime(2026, 1, 12, 6, 0, tzinfo=UTC)
-
-
-@pytest.fixture(scope="module")
-def spark_session(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SparkSession]:
-    warehouse = tmp_path_factory.mktemp("spark-warehouse")
-    session = build_session(warehouse_dir=warehouse)
-    yield session
-    session.stop()
 
 
 def test_tiny_bronze_conforms_and_aggregates(
