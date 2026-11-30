@@ -18,6 +18,7 @@ _ENV_KEYS = (
     "LAKEFORGE_STREAM_DIR",
     "LAKEFORGE_KAFKA_BOOTSTRAP",
     "LAKEFORGE_PRODUCTS_DIR",
+    "LAKEFORGE_LINEAGE_DIR",
     "LAKEFORGE_LOG_LEVEL",
     "LAKEFORGE_SEED",
     "LAKEFORGE_PROFILE",
@@ -51,6 +52,7 @@ def test_defaults(isolated_env: None) -> None:
     assert settings.stream_dir.as_posix() == "data/stream"
     assert settings.kafka_bootstrap == "localhost:19092"
     assert settings.products_dir.as_posix() == "data/products"
+    assert settings.lineage_dir.as_posix() == "data/lineage"
     assert settings.log_level == "INFO"
     assert settings.seed == 42
     assert settings.profile == "dev"

@@ -34,6 +34,13 @@ def resolve_delta_run(
     return resolved
 
 
+def resolve_lineage_dir(lineage_dir: Path) -> Path:
+    """Return the lineage directory when the path does not climb out of it."""
+    if ".." in lineage_dir.parts:
+        raise ValueError("lineage directory must stay inside the lineage directory")
+    return lineage_dir.resolve()
+
+
 def resolve_products_dir(products_dir: Path) -> Path:
     """Return the products directory when the path does not climb out of it."""
     if ".." in products_dir.parts:

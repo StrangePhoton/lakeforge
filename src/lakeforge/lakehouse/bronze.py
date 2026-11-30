@@ -17,6 +17,7 @@ from lakeforge.lakehouse.catalog import DATASETS, LANDING_RUN_COLUMN, TABLES, Co
 from lakeforge.lakehouse.contract import run_contract
 from lakeforge.lakehouse.schema import landing_string_schema
 from lakeforge.lakehouse.session import build_session, default_warehouse_dir
+from lakeforge.logging import duration_seconds
 
 _LOGGER = logging.getLogger("lakeforge.bronze")
 _TIMESTAMP_PATTERN = "yyyy-MM-dd'T'HH:mm:ssXXX"
@@ -84,7 +85,12 @@ def run_bronze(
     telemetry_count = next(count for name, count in counts if name == "telemetry_events")
     _LOGGER.info(
         "bronze finished",
-        extra={"run_id": run_id, "row_count": telemetry_count, "landing_path": str(bronze_dir)},
+        extra={
+            "run_id": run_id,
+            "row_count": telemetry_count,
+            "landing_path": str(bronze_dir),
+            "duration_seconds": duration_seconds(started_at, finished_at),
+        },
     )
     return BronzeResult(
         landing_run_id=run_id,

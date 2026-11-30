@@ -20,6 +20,7 @@ from lakeforge.lakehouse.snapshot import (
     overwrite_delta,
     write_snapshot_manifest,
 )
+from lakeforge.logging import duration_seconds
 
 _LOGGER = logging.getLogger("lakeforge.silver")
 
@@ -78,7 +79,12 @@ def run_silver(
     telemetry_count = next(count for name, count in written if name == "telemetry_events")
     _LOGGER.info(
         "silver finished",
-        extra={"run_id": run_id, "row_count": telemetry_count, "landing_path": str(silver_dir)},
+        extra={
+            "run_id": run_id,
+            "row_count": telemetry_count,
+            "landing_path": str(silver_dir),
+            "duration_seconds": duration_seconds(started_at, finished_at),
+        },
     )
     return SilverResult(
         landing_run_id=run_id,

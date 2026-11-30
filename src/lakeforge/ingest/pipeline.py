@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from lakeforge.config import Settings
 from lakeforge.ingest.landing import write_landing_run
+from lakeforge.logging import duration_seconds
 from lakeforge.source.postgres import (
     connect_with_retry,
     fetch_alarms,
@@ -37,6 +38,8 @@ class PipelineResult:
     telemetry_count: int
     alarm_count: int
     work_order_count: int
+    started_at: datetime
+    finished_at: datetime
 
 
 def run_generate(settings: Settings, *, run_id: str | None = None) -> GeneratedDataset:
@@ -113,7 +116,7 @@ def run_ingest(
             row_count=row_count,
             landing_path=str(landing_dir),
         )
-    return PipelineResult(
+    result = PipelineResult(
         run_id=resolved_run_id,
         landing_dir=landing_dir,
         seed=seed,
@@ -122,7 +125,19 @@ def run_ingest(
         telemetry_count=len(telemetry_events),
         alarm_count=len(alarms),
         work_order_count=len(work_orders),
+        started_at=started_at,
+        finished_at=finished_at,
     )
+    _INGEST_LOGGER.info(
+        "ingest finished",
+        extra={
+            "run_id": resolved_run_id,
+            "row_count": len(telemetry_events),
+            "landing_path": str(landing_dir),
+            "duration_seconds": duration_seconds(started_at, finished_at),
+        },
+    )
+    return result
 
 
 def run_pipeline(settings: Settings, *, run_id: str | None = None) -> PipelineResult:
@@ -145,6 +160,7 @@ def run_pipeline(settings: Settings, *, run_id: str | None = None) -> PipelineRe
             "run_id": resolved_run_id,
             "row_count": result.telemetry_count,
             "landing_path": str(result.landing_dir),
+            "duration_seconds": duration_seconds(result.started_at, result.finished_at),
         },
     )
     return result

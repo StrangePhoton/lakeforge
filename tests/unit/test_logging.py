@@ -1,9 +1,10 @@
 import json
 import logging
+from datetime import UTC, datetime
 
 import pytest
 
-from lakeforge.logging import configure_logging
+from lakeforge.logging import configure_logging, duration_seconds
 
 
 def test_log_record_is_one_json_object(capsys: pytest.CaptureFixture[str]) -> None:
@@ -23,6 +24,14 @@ def test_log_record_is_one_json_object(capsys: pytest.CaptureFixture[str]) -> No
     assert payload["dataset"] == "telemetry_events"
     assert payload["row_count"] == 96
     assert "timestamp" in payload
+
+
+def test_duration_seconds_uses_the_manifest_timestamps() -> None:
+    started = datetime(2026, 1, 12, 12, 0, tzinfo=UTC)
+    finished = datetime(2026, 1, 12, 12, 0, 2, tzinfo=UTC)
+
+    assert duration_seconds(started, finished) == 2
+    assert duration_seconds(started, started) == 0
 
 
 def test_debug_records_are_omitted_at_info(capsys: pytest.CaptureFixture[str]) -> None:

@@ -84,6 +84,8 @@ def test_cli_pipeline_uses_the_same_slice(
     assert len(finished) == 1
     assert finished[0]["row_count"] == 96
     assert "run_id" in finished[0]
+    assert isinstance(finished[0]["duration_seconds"], int)
+    assert finished[0]["duration_seconds"] >= 0
     landing = settings.landing_dir / "cli" / f"run_id={finished[0]['run_id']}"
     assert (landing / "manifest.json").is_file()
     assert (landing / "sites.jsonl").is_file()

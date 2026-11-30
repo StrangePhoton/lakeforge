@@ -19,6 +19,7 @@ from lakeforge.lakehouse.paths import resolve_delta_run
 from lakeforge.lakehouse.schema import silver_telemetry_schema
 from lakeforge.lakehouse.session import build_session, default_warehouse_dir
 from lakeforge.lakehouse.snapshot import dataset_counts, landing_run_id, overwrite_delta
+from lakeforge.logging import duration_seconds
 
 _LOGGER = logging.getLogger("lakeforge.quality")
 _MAX_SPEED_KPH = 80.0
@@ -99,6 +100,7 @@ def run_quality(
             "run_id": run_id,
             "row_count": outcome.passed_rows,
             "landing_path": str(quality_dir),
+            "duration_seconds": duration_seconds(started_at, finished_at),
         },
     )
     return QualityResult(

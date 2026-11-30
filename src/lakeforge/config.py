@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     contracts_dir: Path = Path("data/contracts")
     stream_dir: Path = Path("data/stream")
     products_dir: Path = Path("data/products")
+    lineage_dir: Path = Path("data/lineage")
     kafka_bootstrap: str = "localhost:19092"
     log_level: LogLevel = "INFO"
     seed: int = Field(default=42, ge=0)

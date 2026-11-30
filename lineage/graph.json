@@ -1,0 +1,72 @@
+{
+  "freshness": "snapshot",
+  "stages": {
+    "landing": ["sites", "vehicles", "telemetry_events", "alarms", "work_orders"],
+    "contract": ["sites", "vehicles", "telemetry_events", "alarms", "work_orders"],
+    "bronze": ["sites", "vehicles", "telemetry_events", "alarms", "work_orders"],
+    "silver": ["sites", "vehicles", "telemetry_events", "alarms", "work_orders"],
+    "gold": ["vehicle_activity", "site_activity"],
+    "quality": ["telemetry_passed", "telemetry_violation"],
+    "product": [
+      "fleet.vehicle_activity",
+      "operations.site_activity",
+      "maintenance.alarm_events"
+    ]
+  },
+  "edges": [
+    {"input": "landing.sites", "output": "bronze.sites"},
+    {"input": "landing.vehicles", "output": "bronze.vehicles"},
+    {"input": "landing.telemetry_events", "output": "bronze.telemetry_events"},
+    {"input": "landing.alarms", "output": "bronze.alarms"},
+    {"input": "landing.work_orders", "output": "bronze.work_orders"},
+    {"input": "bronze.sites", "output": "silver.sites"},
+    {"input": "bronze.vehicles", "output": "silver.vehicles"},
+    {"input": "bronze.telemetry_events", "output": "silver.telemetry_events"},
+    {"input": "bronze.alarms", "output": "silver.alarms"},
+    {"input": "bronze.work_orders", "output": "silver.work_orders"},
+    {"input": "silver.vehicles", "output": "gold.vehicle_activity"},
+    {"input": "silver.telemetry_events", "output": "gold.vehicle_activity"},
+    {"input": "silver.alarms", "output": "gold.vehicle_activity"},
+    {"input": "silver.work_orders", "output": "gold.vehicle_activity"},
+    {"input": "silver.sites", "output": "gold.site_activity"},
+    {"input": "silver.vehicles", "output": "gold.site_activity"},
+    {"input": "silver.telemetry_events", "output": "gold.site_activity"},
+    {"input": "silver.alarms", "output": "gold.site_activity"},
+    {"input": "silver.work_orders", "output": "gold.site_activity"},
+    {"input": "silver.telemetry_events", "output": "quality.telemetry_passed"},
+    {"input": "silver.telemetry_events", "output": "quality.telemetry_violation"},
+    {"input": "silver.vehicles", "output": "quality.telemetry_passed"},
+    {"input": "silver.vehicles", "output": "quality.telemetry_violation"},
+    {"input": "silver.vehicles", "output": "product.fleet.vehicle_activity"},
+    {"input": "quality.telemetry_passed", "output": "product.fleet.vehicle_activity"},
+    {"input": "silver.alarms", "output": "product.fleet.vehicle_activity"},
+    {"input": "silver.work_orders", "output": "product.fleet.vehicle_activity"},
+    {"input": "silver.sites", "output": "product.operations.site_activity"},
+    {"input": "silver.vehicles", "output": "product.operations.site_activity"},
+    {"input": "quality.telemetry_passed", "output": "product.operations.site_activity"},
+    {"input": "silver.alarms", "output": "product.operations.site_activity"},
+    {"input": "silver.work_orders", "output": "product.operations.site_activity"},
+    {"input": "silver.alarms", "output": "product.maintenance.alarm_events"}
+  ],
+  "products": {
+    "fleet.vehicle_activity": [
+      "silver.vehicles",
+      "quality.telemetry_passed",
+      "silver.alarms",
+      "silver.work_orders"
+    ],
+    "operations.site_activity": [
+      "silver.sites",
+      "silver.vehicles",
+      "quality.telemetry_passed",
+      "silver.alarms",
+      "silver.work_orders"
+    ],
+    "maintenance.alarm_events": ["silver.alarms"]
+  },
+  "stream": {
+    "job": "lakeforge.stream",
+    "input": "lakeforge.telemetry.events",
+    "output": "stream.telemetry_events"
+  }
+}

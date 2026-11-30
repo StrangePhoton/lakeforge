@@ -3,6 +3,7 @@
 import json
 import logging
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 from delta.tables import DeltaTable
@@ -21,6 +22,7 @@ from lakeforge.lakehouse.contract import (
 from lakeforge.lakehouse.paths import resolve_landing_run, resolve_stream_dir
 from lakeforge.lakehouse.schema import landing_string_schema
 from lakeforge.lakehouse.session import build_session, default_warehouse_dir
+from lakeforge.logging import duration_seconds
 
 _LOGGER = logging.getLogger("lakeforge.stream")
 TELEMETRY_TOPIC = "lakeforge.telemetry.events"
@@ -72,6 +74,7 @@ def run_publish(
     bootstrap = resolve_bootstrap(settings.kafka_bootstrap)
     landing_dir = resolve_landing_run(settings.landing_dir, report.landing_dir)
     source = landing_dir / "telemetry_events.jsonl"
+    started_at = datetime.now(UTC)
     _LOGGER.info(
         "publish started",
         extra={"run_id": report.landing_run_id, "landing_path": str(source)},
@@ -90,12 +93,14 @@ def run_publish(
     finally:
         if spark is None:
             session.stop()
+    finished_at = datetime.now(UTC)
     _LOGGER.info(
         "publish finished",
         extra={
             "run_id": report.landing_run_id,
             "row_count": row_count,
             "landing_path": str(source),
+            "duration_seconds": duration_seconds(started_at, finished_at),
         },
     )
     return PublishResult(
@@ -113,6 +118,7 @@ def run_stream(settings: Settings, *, spark: SparkSession | None = None) -> Stre
     checkpoint_dir = stream_dir / "checkpoint" / "telemetry_events"
     violation_path = stream_dir / "schema_violation.jsonl"
     stream_dir.mkdir(parents=True, exist_ok=True)
+    started_at = datetime.now(UTC)
     checkpoint_dir.parent.mkdir(parents=True, exist_ok=True)
     _LOGGER.info(
         "stream started",
@@ -143,6 +149,7 @@ def run_stream(settings: Settings, *, spark: SparkSession | None = None) -> Stre
     finally:
         if spark is None:
             session.stop()
+    finished_at = datetime.now(UTC)
     _write_manifest(
         stream_dir / "manifest.json",
         checkpoint_dir=checkpoint_dir,
@@ -151,7 +158,12 @@ def run_stream(settings: Settings, *, spark: SparkSession | None = None) -> Stre
     )
     _LOGGER.info(
         "stream finished",
-        extra={"run_id": TELEMETRY_TOPIC, "row_count": row_count, "landing_path": str(table_dir)},
+        extra={
+            "run_id": TELEMETRY_TOPIC,
+            "row_count": row_count,
+            "landing_path": str(table_dir),
+            "duration_seconds": duration_seconds(started_at, finished_at),
+        },
     )
     return StreamResult(
         topic=TELEMETRY_TOPIC,

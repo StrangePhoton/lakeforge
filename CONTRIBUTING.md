@@ -1,6 +1,6 @@
 # Contributing
 
-LakeForge is an open-source reference architecture. The current local slice is a Python operational source, a JSONL landing zone, published data contracts, Bronze, Silver, and Gold Delta tables, telemetry quality checks, a local Kafka stream for telemetry, three quality-gated domain products, and a Terraform root for a development resource group, ADLS Gen2, a Premium Databricks workspace, and a Key Vault with no stored secrets. Event Hubs is not in that root. The real Azure apply stays idle. Later milestones are documented as planned and are not implemented until their own work starts.
+LakeForge is an open-source reference architecture. The current local slice is a Python operational source, a JSONL landing zone, published data contracts, Bronze, Silver, and Gold Delta tables, telemetry quality checks, a local Kafka stream for telemetry, three quality-gated domain products, a lineage record built from those manifests, and a Terraform root for a development resource group, ADLS Gen2, a Premium Databricks workspace, and a Key Vault with no stored secrets. Event Hubs is not in that root. The real Azure apply stays idle. Later milestones are documented as planned and are not implemented until their own work starts.
 
 ## Setup
 

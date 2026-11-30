@@ -13,6 +13,7 @@ from lakeforge.ingest.pipeline import run_generate, run_ingest, run_pipeline
 from lakeforge.lakehouse.bronze import run_bronze
 from lakeforge.lakehouse.contract import run_contract
 from lakeforge.lakehouse.gold import run_gold
+from lakeforge.lakehouse.lineage import run_lineage
 from lakeforge.lakehouse.product import run_product
 from lakeforge.lakehouse.quality import run_quality
 from lakeforge.lakehouse.silver import run_silver
@@ -75,6 +76,11 @@ def main(argv: list[str] | None = None) -> int:
             if silver_run is None or quality_run is None:
                 raise ValueError("silver run and quality run are required")
             run_product(settings, silver_run, quality_run)
+        elif args.command == "lineage":
+            landing_run = _optional_path(args, "landing_run")
+            if landing_run is None:
+                raise ValueError("landing run is required")
+            run_lineage(settings, landing_run)
         else:
             parser.error(f"unknown command {args.command}")
     except (OperationalError, ValueError, OSError) as exc:
@@ -144,6 +150,14 @@ def _build_parser() -> argparse.ArgumentParser:
     product.add_argument("--silver-dir", type=Path, default=None)
     product.add_argument("--quality-dir", type=Path, default=None)
     product.add_argument("--products-dir", type=Path, default=None)
+
+    lineage = commands.add_parser(
+        "lineage",
+        help="Write the lineage record for one landing run",
+    )
+    lineage.add_argument("--landing-run", type=Path, required=True)
+    _add_landing_argument(lineage)
+    lineage.add_argument("--lineage-dir", type=Path, default=None)
     return parser
 
 
@@ -178,6 +192,7 @@ def _settings_from_args(args: argparse.Namespace) -> Settings:
     contracts_dir = _optional_path(args, "contracts_dir")
     stream_dir = _optional_path(args, "stream_dir")
     products_dir = _optional_path(args, "products_dir")
+    lineage_dir = _optional_path(args, "lineage_dir")
     kafka_bootstrap = _optional_str(args, "kafka_bootstrap")
     profile = _optional_profile(args)
     anomalies = current.anomalies and not bool(getattr(args, "no_anomalies", False))
@@ -195,6 +210,7 @@ def _settings_from_args(args: argparse.Namespace) -> Settings:
         contracts_dir=current.contracts_dir if contracts_dir is None else contracts_dir,
         stream_dir=current.stream_dir if stream_dir is None else stream_dir,
         products_dir=current.products_dir if products_dir is None else products_dir,
+        lineage_dir=current.lineage_dir if lineage_dir is None else lineage_dir,
         kafka_bootstrap=(current.kafka_bootstrap if kafka_bootstrap is None else kafka_bootstrap),
         log_level=current.log_level,
         seed=current.seed if seed is None else seed,

@@ -2,7 +2,7 @@
 
 Status: implemented.
 
-Event Hubs stays out of this root. A Standard namespace is billed for every hour it exists, and local Kafka already carries `lakeforge.telemetry.events`. This page records the security settings added to the Azure root from [Milestone 9](milestone-9.md).
+Run lineage is [Milestone 11](milestone-11.md). Event Hubs stays out of this root. A Standard namespace is billed for every hour it exists, and local Kafka already carries `lakeforge.telemetry.events`. This page records the security settings added to the Azure root from [Milestone 9](milestone-9.md).
 
 ## What changed
 

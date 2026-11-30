@@ -20,6 +20,7 @@ from lakeforge.lakehouse.snapshot import (
     overwrite_delta,
     write_snapshot_manifest,
 )
+from lakeforge.logging import duration_seconds
 
 _LOGGER = logging.getLogger("lakeforge.gold")
 _COUNT_COLUMNS = ("event_count", "timed_event_count", "alarm_count", "work_order_count")
@@ -78,7 +79,12 @@ def run_gold(
     )
     _LOGGER.info(
         "gold finished",
-        extra={"run_id": run_id, "row_count": written[0][1], "landing_path": str(gold_dir)},
+        extra={
+            "run_id": run_id,
+            "row_count": written[0][1],
+            "landing_path": str(gold_dir),
+            "duration_seconds": duration_seconds(started_at, finished_at),
+        },
     )
     return GoldResult(
         landing_run_id=run_id,

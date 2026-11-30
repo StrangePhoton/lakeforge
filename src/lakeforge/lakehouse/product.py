@@ -17,6 +17,7 @@ from lakeforge.lakehouse.paths import resolve_delta_run, resolve_products_dir
 from lakeforge.lakehouse.quality import REFERENCE_RULES, TELEMETRY_RULES
 from lakeforge.lakehouse.session import build_session, default_warehouse_dir
 from lakeforge.lakehouse.snapshot import dataset_counts, landing_run_id, overwrite_delta
+from lakeforge.logging import duration_seconds
 
 _LOGGER = logging.getLogger("lakeforge.product")
 _PASSED_TABLE = "telemetry_passed"
@@ -170,7 +171,12 @@ def run_product(
     )
     _LOGGER.info(
         "product finished",
-        extra={"run_id": run_id, "row_count": counts[0][1], "landing_path": str(products_dir)},
+        extra={
+            "run_id": run_id,
+            "row_count": counts[0][1],
+            "landing_path": str(products_dir),
+            "duration_seconds": duration_seconds(started_at, finished_at),
+        },
     )
     return ProductResult(
         landing_run_id=run_id,

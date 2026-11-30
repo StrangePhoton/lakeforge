@@ -4,7 +4,7 @@ import json
 import logging
 import re
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -12,6 +12,7 @@ from lakeforge.config import Settings
 from lakeforge.ingest.landing import read_manifest
 from lakeforge.lakehouse.catalog import BUSINESS_KEYS, DATASETS, ColumnKind
 from lakeforge.lakehouse.paths import resolve_landing_run
+from lakeforge.logging import duration_seconds
 
 _LOGGER = logging.getLogger("lakeforge.contract")
 _TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$")
@@ -135,6 +136,7 @@ def check_dataset(
 def run_contract(settings: Settings, landing_run: Path) -> ContractResult:
     """Write the contract report for one landing run."""
     landing_dir = resolve_landing_run(settings.landing_dir, landing_run)
+    started_at = datetime.now(UTC)
     manifest = read_manifest(landing_dir / "manifest.json")
     run_id = _manifest_run_id(manifest, landing_dir)
     catalog = load_catalog()
@@ -151,6 +153,7 @@ def run_contract(settings: Settings, landing_run: Path) -> ContractResult:
         violations.extend(found)
     report_dir = settings.contracts_dir.resolve() / landing_dir.name
     report_dir.mkdir(parents=True, exist_ok=True)
+    finished_at = datetime.now(UTC)
     _write_violations(report_dir / "schema_violation.jsonl", violations)
     _write_manifest(
         report_dir / "manifest.json",
@@ -159,6 +162,8 @@ def run_contract(settings: Settings, landing_run: Path) -> ContractResult:
         versions=tuple((dataset, version.version) for dataset, version in selected),
         row_counts=tuple(row_counts),
         violation_counts=tuple(violation_counts),
+        started_at=started_at,
+        finished_at=finished_at,
     )
     _LOGGER.info(
         "contract finished",
@@ -166,6 +171,7 @@ def run_contract(settings: Settings, landing_run: Path) -> ContractResult:
             "run_id": run_id,
             "row_count": sum(count for _, count in row_counts),
             "landing_path": str(report_dir),
+            "duration_seconds": duration_seconds(started_at, finished_at),
         },
     )
     return ContractResult(
@@ -312,6 +318,8 @@ def _write_manifest(
     versions: tuple[tuple[str, int], ...],
     row_counts: tuple[tuple[str, int], ...],
     violation_counts: tuple[tuple[str, int], ...],
+    started_at: datetime,
+    finished_at: datetime,
 ) -> None:
     violations = dict(violation_counts)
     payload = {
@@ -319,6 +327,8 @@ def _write_manifest(
         "landing_path": str(landing_dir),
         "compatibility": "backward",
         "contracts": {dataset: version for dataset, version in versions},
+        "started_at": started_at.astimezone(UTC).isoformat(timespec="seconds"),
+        "finished_at": finished_at.astimezone(UTC).isoformat(timespec="seconds"),
         "datasets": {
             dataset: {"rows": rows, "violations": violations[dataset]}
             for dataset, rows in row_counts
