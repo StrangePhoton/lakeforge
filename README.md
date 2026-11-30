@@ -2,7 +2,7 @@
 
 Open-source reference architecture for an industrial fleet lakehouse. The domain is synthetic: vehicles, telemetry, and, in later milestones, maintenance and operations. No employer data belongs in this repository.
 
-Milestone 7 is a local operational source, a JSONL landing zone, published data contracts, Bronze, Silver, and Gold Delta tables, telemetry quality checks, a local Kafka stream for telemetry, and three quality-gated domain products. Gold stays the unfiltered activity snapshot.
+Milestone 9 is a local operational source, a JSONL landing zone, published data contracts, Bronze, Silver, and Gold Delta tables, telemetry quality checks, a local Kafka stream for telemetry, three quality-gated domain products, and a Terraform root for a development resource group, an ADLS Gen2 account, and a Premium Databricks workspace. Gold stays the unfiltered activity snapshot. The real Azure apply stays idle. `terraform test` applies that module to a mocked provider.
 
 ```
 synthetic generator
@@ -56,12 +56,14 @@ telemetry JSONL can also be published to local Kafka and loaded by Structured St
 | Contracts and schema evolution | Implemented |
 | Local Kafka and Structured Streaming for telemetry | Implemented |
 | Domain products for fleet, operations, and maintenance | Implemented |
+| Terraform dev resource group, ADLS Gen2, and a Premium Databricks workspace, checked by a mock apply | Implemented |
+| Live Azure apply | Idle until an Azure login exists |
 | Azure Event Hubs | Planned |
-| Terraform, Azure, Databricks, Fabric | Planned |
+| Fabric | Planned |
 | OpenTelemetry, Prometheus, Grafana | Planned |
 | Kubernetes, ForgeFlow | Planned |
 
-Architecture: [docs/architecture/overview.md](docs/architecture/overview.md). Milestone 7 detail: [docs/architecture/milestone-7.md](docs/architecture/milestone-7.md). Decisions: [docs/adr](docs/adr).
+Architecture: [docs/architecture/overview.md](docs/architecture/overview.md). Milestone 9 detail: [docs/architecture/milestone-9.md](docs/architecture/milestone-9.md). Decisions: [docs/adr](docs/adr).
 
 ## Prerequisites
 
@@ -70,6 +72,7 @@ Architecture: [docs/architecture/overview.md](docs/architecture/overview.md). Mi
 - Docker Desktop, with the engine running
 - Host port 54329 available for PostgreSQL
 - Host port 19092 available for Kafka
+- Terraform 1.17.2 for the Azure foundation checks
 
 uv installs CPython 3.12. A system Python is optional.
 
@@ -119,7 +122,16 @@ uv run lakeforge stream
 uv run lakeforge product --silver-run data/silver/run_id=<id> --quality-run data/quality/run_id=<id>
 ```
 
-Profiles are `tiny`, `dev`, and `large`. `large` is a bigger development dataset (20 vehicles, 7 days, 13440 clean telemetry rows), not a benchmark. `generate` drops and recreates the source schema, then replaces the snapshot. `ingest` extracts the current snapshot, writes `seed: null`, and does not write `anomalies.json`. `pipeline` does both, records the seed, and writes the anomaly catalog. `contract` checks that landing directory against `contracts/` and writes a report under `data/contracts/run_id=<id>/`. `bronze` runs the same check, then overwrites local Delta tables under `data/bronze/run_id=<id>/`. It does not copy `anomalies.json`. Telemetry may carry an optional `payload_kg`; this generator leaves it null. `silver` conforms that Bronze run, and `gold` writes `vehicle_activity` and `site_activity`. Invalid telemetry stays in Silver. Gold counts it and does not average it. `quality` writes the failing telemetry rows and the rows that pass. It does not read `anomalies.json` and does not rewrite Silver or Gold. `publish` sends that landing run's telemetry to Kafka after the contract check. `stream` merges the topic into `data/stream/telemetry_events` by `event_id` and then stops. A second publish of the same events leaves one row per event id. `product` publishes `fleet.vehicle_activity`, `operations.site_activity`, and `maintenance.alarm_events` from that Silver run and its quality output. Event counts use `telemetry_passed`. A reference-rule failure blocks the publication. The descriptors in `products/` name the domain as owner, version 1, freshness `snapshot`, and classification `synthetic`.
+The Azure foundation is a separate root. These commands check it without an Azure login:
+
+```powershell
+terraform -chdir=infra/azure fmt -check
+terraform -chdir=infra/azure init -backend=false
+terraform -chdir=infra/azure validate
+terraform -chdir=infra/azure test
+```
+
+Profiles are `tiny`, `dev`, and `large`. `large` is a bigger development dataset (20 vehicles, 7 days, 13440 clean telemetry rows), not a benchmark. `generate` drops and recreates the source schema, then replaces the snapshot. `ingest` extracts the current snapshot, writes `seed: null`, and does not write `anomalies.json`. `pipeline` does both, records the seed, and writes the anomaly catalog. `contract` checks that landing directory against `contracts/` and writes a report under `data/contracts/run_id=<id>/`. `bronze` runs the same check, then overwrites local Delta tables under `data/bronze/run_id=<id>/`. It does not copy `anomalies.json`. Telemetry may carry an optional `payload_kg`; this generator leaves it null. `silver` conforms that Bronze run, and `gold` writes `vehicle_activity` and `site_activity`. Invalid telemetry stays in Silver. Gold counts it and does not average it. `quality` writes the failing telemetry rows and the rows that pass. It does not read `anomalies.json` and does not rewrite Silver or Gold. `publish` sends that landing run's telemetry to Kafka after the contract check. `stream` merges the topic into `data/stream/telemetry_events` by `event_id` and then stops. A second publish of the same events leaves one row per event id. `product` publishes `fleet.vehicle_activity`, `operations.site_activity`, and `maintenance.alarm_events` from that Silver run and its quality output. Event counts use `telemetry_passed`. A reference-rule failure blocks the publication. The descriptors in `products/` name the domain as owner, version 1, freshness `snapshot`, and classification `synthetic`. `terraform test` applies `infra/azure` to a mocked AzureRM provider. The module would create `lakeforge-dev-rg` in `westeurope`, the ADLS account `lakeforgedevlake`, filesystems for landing, bronze, silver, gold, quality, and products, and the Premium workspace `lakeforge-dev-dbw`. The real `terraform plan`, `terraform apply`, and `terraform destroy` commands stay in that root for a later Azure login. They are idle, and this repository does not run them. Copy `infra/azure/terraform.tfvars.example` to `terraform.tfvars` and replace the subscription before that later apply. The example subscription is a nil UUID, and `terraform.tfvars` is gitignored.
 
 ## Checks
 
@@ -128,6 +140,10 @@ uv run ruff check .
 uv run ruff format --check .
 uv run mypy
 uv run pytest
+terraform -chdir=infra/azure fmt -check
+terraform -chdir=infra/azure init -backend=false
+terraform -chdir=infra/azure validate
+terraform -chdir=infra/azure test
 ```
 
 Integration tests use PostgreSQL. If it is not running, they skip and tell you to start Compose. Start the database when you want the full suite:
@@ -137,7 +153,7 @@ docker compose up -d --wait
 uv run pytest
 ```
 
-GitHub Actions runs the same lint, format, type check, and test commands against PostgreSQL 17.11, Kafka 4.4.0, and Temurin 17. CI sets `LAKEFORGE_POSTGRES_PORT=5432` for the Actions service container. Local Compose publishes PostgreSQL on port 54329 and Kafka on port 19092. Pytest also starts a local Spark session for the Bronze, Silver, Gold, quality, contract, product, and streaming tests. The streaming tests skip when the broker is down.
+GitHub Actions runs the same lint, format, type check, and test commands against PostgreSQL 17.11, Kafka 4.4.0, and Temurin 17. A separate job installs Terraform 1.17.2 and runs `fmt`, `init`, `validate`, and `test` in `infra/azure`. That job has no Azure credentials. CI sets `LAKEFORGE_POSTGRES_PORT=5432` for the Actions service container. Local Compose publishes PostgreSQL on port 54329 and Kafka on port 19092. Pytest also starts a local Spark session for the Bronze, Silver, Gold, quality, contract, product, and streaming tests. The streaming tests skip when the broker is down.
 
 ## Locked toolchain
 
@@ -159,6 +175,8 @@ Python packages below are pinned in `uv.lock`. uv 0.12.23 produced that lockfile
 | Spark Kafka connector | `spark-sql-kafka-0-10_2.13` 4.2.0 |
 | Kafka image | `apache/kafka:4.4.0` |
 | Java for Spark | 17 or 21 |
+| Terraform | 1.17.2 |
+| AzureRM provider | 5.15.0 |
 
 ## License
 

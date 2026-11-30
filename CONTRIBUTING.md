@@ -1,6 +1,6 @@
 # Contributing
 
-LakeForge is an open-source reference architecture. The current local slice is a Python operational source, a JSONL landing zone, published data contracts, Bronze, Silver, and Gold Delta tables, telemetry quality checks, a local Kafka stream for telemetry, and three quality-gated domain products. Later milestones are documented as planned and are not implemented until their own work starts.
+LakeForge is an open-source reference architecture. The current local slice is a Python operational source, a JSONL landing zone, published data contracts, Bronze, Silver, and Gold Delta tables, telemetry quality checks, a local Kafka stream for telemetry, three quality-gated domain products, and a Terraform root for a development resource group, ADLS Gen2, and a Premium Databricks workspace. The real Azure apply stays idle. Later milestones are documented as planned and are not implemented until their own work starts.
 
 ## Setup
 
@@ -22,6 +22,10 @@ uv run ruff check .
 uv run ruff format --check .
 uv run mypy
 uv run pytest
+terraform -chdir=infra/azure fmt -check
+terraform -chdir=infra/azure init -backend=false
+terraform -chdir=infra/azure validate
+terraform -chdir=infra/azure test
 ```
 
 `uv run ruff format .` applies the formatter.

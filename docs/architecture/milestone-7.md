@@ -2,6 +2,8 @@
 
 Status: implemented.
 
+The Azure foundation is [Milestone 8](milestone-8.md). This page records the domain products.
+
 This milestone publishes three domain products from one Silver run and its quality output. A product is written only when that quality run is clean enough to trust. Gold stays the unfiltered activity snapshot.
 
 ## Flow

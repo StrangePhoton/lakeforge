@@ -86,3 +86,31 @@ jobs:
 
       - name: Test
         run: uv run pytest
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Install Terraform 1.17.2
+        uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+
+      - name: Check formatting
+        working-directory: infra/azure
+        run: terraform fmt -check
+
+      - name: Initialize providers
+        working-directory: infra/azure
+        run: terraform init -backend=false
+
+      - name: Validate
+        working-directory: infra/azure
+        run: terraform validate
+
+      - name: Apply the foundation to the mocked provider
+        working-directory: infra/azure
+        run: terraform test

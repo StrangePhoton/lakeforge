@@ -17,3 +17,14 @@ build/
 metastore_db/
 derby.log
 spark-warehouse/
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+terraform.tfvars
+*.auto.tfvars
