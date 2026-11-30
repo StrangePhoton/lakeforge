@@ -4,7 +4,7 @@ LakeForge is a reference architecture for an industrial fleet data platform. All
 
 ## Implemented
 
-Milestone 9 runs on a workstation. PostgreSQL is the simulated operational source. A Python process generates a deterministic snapshot, extracts it to a JSONL landing run, checks that run against published contracts, loads it into local Bronze Delta tables, conforms it to Silver, aggregates Gold activity tables, and writes telemetry quality violations beside the rows that pass. The same telemetry file can also be published to local Kafka and loaded by Structured Streaming into a separate Delta table. A quality-gated command publishes fleet, operations, and maintenance products from the Silver snapshot and the passed telemetry. A separate Terraform root declares one development Azure resource group, an ADLS Gen2 account, and a Premium Databricks workspace. `terraform test` applies that root to a mocked provider, and the real apply stays idle.
+Milestone 10 runs on a workstation. PostgreSQL is the simulated operational source. A Python process generates a deterministic snapshot, extracts it to a JSONL landing run, checks that run against published contracts, loads it into local Bronze Delta tables, conforms it to Silver, aggregates Gold activity tables, and writes telemetry quality violations beside the rows that pass. The same telemetry file can also be published to local Kafka and loaded by Structured Streaming into a separate Delta table. A quality-gated command publishes fleet, operations, and maintenance products from the Silver snapshot and the passed telemetry. A separate Terraform root declares one development Azure resource group, an ADLS Gen2 account with account keys disabled, a Premium Databricks workspace, and a Key Vault that stores no secrets. `terraform test` applies that root to a mocked provider, and the real apply stays idle. Event Hubs is not in the root. Local Kafka remains the telemetry stream.
 
 ```
 synthetic generator
@@ -89,7 +89,7 @@ The Python package is `lakeforge`:
 
 There is one schema definition: `src/lakeforge/source/schema.sql`. Compose mounts it, and generation executes it after dropping schema `source`.
 
-Details are in [milestone-9.md](milestone-9.md). The Azure resource group is recorded in [milestone-8.md](milestone-8.md), domain products in [milestone-7.md](milestone-7.md), the telemetry stream in [milestone-6.md](milestone-6.md), contracts in [milestone-5.md](milestone-5.md), quality in [milestone-4.md](milestone-4.md), Silver and Gold in [milestone-3.md](milestone-3.md), Bronze in [milestone-2.md](milestone-2.md), the operational source in [milestone-1.md](milestone-1.md), and the first slice in [milestone-0.md](milestone-0.md). Decisions are in [../adr](../adr). The published contracts are in [../../contracts](../../contracts). The product descriptors are in [../../products](../../products). The Azure root is in [../../infra/azure](../../infra/azure).
+Details are in [milestone-10.md](milestone-10.md). Databricks and ADLS are recorded in [milestone-9.md](milestone-9.md), the Azure resource group in [milestone-8.md](milestone-8.md), domain products in [milestone-7.md](milestone-7.md), the telemetry stream in [milestone-6.md](milestone-6.md), contracts in [milestone-5.md](milestone-5.md), quality in [milestone-4.md](milestone-4.md), Silver and Gold in [milestone-3.md](milestone-3.md), Bronze in [milestone-2.md](milestone-2.md), the operational source in [milestone-1.md](milestone-1.md), and the first slice in [milestone-0.md](milestone-0.md). Decisions are in [../adr](../adr). The published contracts are in [../../contracts](../../contracts). The product descriptors are in [../../products](../../products). The Azure root is in [../../infra/azure](../../infra/azure).
 
 ## Planned
 
@@ -113,12 +113,10 @@ Analytics / AI consumers
 
 Planned technologies, each only when its milestone starts:
 
-- Azure Event Hubs
-- Azure Key Vault and Microsoft Entra
-- A live Azure apply, which stays idle until an Azure login exists
+- A live Azure apply, which stays idle until a subscription is available
 - Microsoft Fabric and OneLake as a second implementation target
 - OpenTelemetry, Prometheus, and Grafana
 - A Kubernetes decision, which may be a decision not to use Kubernetes
 - A loose ForgeFlow integration through a governed query interface
 
-The JSONL landing zone remains the operational extract. Published contracts check that extract before Bronze. Bronze, Silver, and Gold are local Delta snapshots of one run. Quality violations are written beside the Silver rows that pass. Telemetry can also flow through local Kafka into `data/stream`. `lakeforge product` publishes fleet vehicle activity, operations site activity, and maintenance alarm events when the quality reference checks are clean. Gold stays unfiltered. `infra/azure` can later create `lakeforge-dev-rg`, the ADLS account `lakeforgedevlake`, and the Premium workspace `lakeforge-dev-dbw`. The current check applies that module to a mocked provider.
+The JSONL landing zone remains the operational extract. Published contracts check that extract before Bronze. Bronze, Silver, and Gold are local Delta snapshots of one run. Quality violations are written beside the Silver rows that pass. Telemetry can also flow through local Kafka into `data/stream`. `lakeforge product` publishes fleet vehicle activity, operations site activity, and maintenance alarm events when the quality reference checks are clean. Gold stays unfiltered. `infra/azure` can later create `lakeforge-dev-rg`, the ADLS account `lakeforgedevlake`, the Premium workspace `lakeforge-dev-dbw`, and the Key Vault `lakeforge-dev-kv`. The current check applies that module to a mocked provider. Event Hubs stays out because a Standard namespace bills for every hour it exists.

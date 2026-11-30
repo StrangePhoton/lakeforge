@@ -23,6 +23,11 @@ output "workspace_name" {
   value       = azurerm_databricks_workspace.lake.name
 }
 
+output "key_vault_name" {
+  description = "Name of the Key Vault. The vault contains no secret values."
+  value       = azurerm_key_vault.lake.name
+}
+
 output "access_connector_name" {
   description = "Name of the Databricks access connector."
   value       = azurerm_databricks_access_connector.lake.name

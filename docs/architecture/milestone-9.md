@@ -2,7 +2,7 @@
 
 Status: implemented.
 
-The live Azure apply stays idle, as [Milestone 8](milestone-8.md) decided. This page records the lake resources added to that same Terraform root.
+Azure security is [Milestone 10](milestone-10.md). This page records the lake resources. The live Azure apply stays idle, as [Milestone 8](milestone-8.md) decided.
 
 ## Resources
 

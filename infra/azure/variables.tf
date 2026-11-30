@@ -8,6 +8,16 @@ variable "subscription_id" {
   }
 }
 
+variable "tenant_id" {
+  description = "Entra tenant that owns the Key Vault."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", var.tenant_id))
+    error_message = "tenant_id must be a UUID."
+  }
+}
+
 variable "location" {
   description = "Azure region for the foundation resource group."
   type        = string

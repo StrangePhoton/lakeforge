@@ -7,6 +7,9 @@ resource "azurerm_storage_account" "lake" {
   account_kind                    = "StorageV2"
   access_tier                     = "Hot"
   is_hns_enabled                  = true
+  min_tls_version                 = "TLS1_2"
+  shared_access_key_enabled       = false
+  https_traffic_only_enabled      = true
   allow_nested_items_to_be_public = false
   tags                            = local.tags
 }

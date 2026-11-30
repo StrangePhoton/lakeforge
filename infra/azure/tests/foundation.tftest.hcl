@@ -5,6 +5,12 @@ mock_provider "azurerm" {
     }
   }
 
+  mock_resource "azurerm_key_vault" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lakeforge-dev-rg/providers/Microsoft.KeyVault/vaults/lakeforge-dev-kv"
+    }
+  }
+
   mock_resource "azurerm_databricks_access_connector" {
     defaults = {
       id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/lakeforge-dev-rg/providers/Microsoft.Databricks/accessConnectors/lakeforge-dev-connector"
@@ -22,6 +28,7 @@ run "creates_the_dev_resource_group" {
 
   variables {
     subscription_id = "00000000-0000-0000-0000-000000000000"
+    tenant_id       = "22222222-2222-2222-2222-222222222222"
     location        = "westeurope"
     environment     = "dev"
   }
@@ -124,7 +131,27 @@ run "creates_the_dev_resource_group" {
   }
 
   assert {
-    condition     = output.storage_account_name == "lakeforgedevlake" && output.workspace_name == "lakeforge-dev-dbw" && output.access_connector_name == "lakeforge-dev-connector"
+    condition     = azurerm_storage_account.lake.min_tls_version == "TLS1_2" && azurerm_storage_account.lake.shared_access_key_enabled == false && azurerm_storage_account.lake.https_traffic_only_enabled
+    error_message = "The lake account must require TLS 1.2 and Entra instead of account keys."
+  }
+
+  assert {
+    condition     = azurerm_key_vault.lake.name == "lakeforge-dev-kv" && azurerm_key_vault.lake.sku_name == "standard" && azurerm_key_vault.lake.rbac_authorization_enabled
+    error_message = "The vault must be the standard RBAC vault lakeforge-dev-kv."
+  }
+
+  assert {
+    condition     = azurerm_key_vault.lake.purge_protection_enabled == false && azurerm_key_vault.lake.soft_delete_retention_days == 7
+    error_message = "The vault must stay destroyable after the seven-day soft-delete window."
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.vault.role_definition_name == "Key Vault Secrets User" && azurerm_role_assignment.vault.scope == azurerm_key_vault.lake.id
+    error_message = "The connector identity must be the only secrets reader on the vault."
+  }
+
+  assert {
+    condition     = output.storage_account_name == "lakeforgedevlake" && output.workspace_name == "lakeforge-dev-dbw" && output.access_connector_name == "lakeforge-dev-connector" && output.key_vault_name == "lakeforge-dev-kv"
     error_message = "The lake outputs must match the resource names."
   }
 }
@@ -134,6 +161,7 @@ run "rejects_a_non_dev_environment" {
 
   variables {
     subscription_id = "00000000-0000-0000-0000-000000000000"
+    tenant_id       = "22222222-2222-2222-2222-222222222222"
     environment     = "prod"
   }
 

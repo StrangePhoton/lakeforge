@@ -2,7 +2,7 @@
 
 Open-source reference architecture for an industrial fleet lakehouse. The domain is synthetic: vehicles, telemetry, and, in later milestones, maintenance and operations. No employer data belongs in this repository.
 
-Milestone 9 is a local operational source, a JSONL landing zone, published data contracts, Bronze, Silver, and Gold Delta tables, telemetry quality checks, a local Kafka stream for telemetry, three quality-gated domain products, and a Terraform root for a development resource group, an ADLS Gen2 account, and a Premium Databricks workspace. Gold stays the unfiltered activity snapshot. The real Azure apply stays idle. `terraform test` applies that module to a mocked provider.
+Milestone 10 is a local operational source, a JSONL landing zone, published data contracts, Bronze, Silver, and Gold Delta tables, telemetry quality checks, a local Kafka stream for telemetry, three quality-gated domain products, and a Terraform root for a development resource group, an ADLS Gen2 account, a Premium Databricks workspace, and a Key Vault with no stored secrets. Gold stays the unfiltered activity snapshot. The real Azure apply stays idle. Event Hubs is not in the root. `terraform test` applies that module to a mocked provider.
 
 ```
 synthetic generator
@@ -56,14 +56,14 @@ telemetry JSONL can also be published to local Kafka and loaded by Structured St
 | Contracts and schema evolution | Implemented |
 | Local Kafka and Structured Streaming for telemetry | Implemented |
 | Domain products for fleet, operations, and maintenance | Implemented |
-| Terraform dev resource group, ADLS Gen2, and a Premium Databricks workspace, checked by a mock apply | Implemented |
-| Live Azure apply | Idle until an Azure login exists |
-| Azure Event Hubs | Planned |
+| Terraform dev resource group, ADLS Gen2, a Premium Databricks workspace, and a Key Vault, checked by a mock apply | Implemented |
+| Live Azure apply | Idle until a subscription is available |
+| Azure Event Hubs | Left out; a Standard namespace bills for every hour it exists |
 | Fabric | Planned |
 | OpenTelemetry, Prometheus, Grafana | Planned |
 | Kubernetes, ForgeFlow | Planned |
 
-Architecture: [docs/architecture/overview.md](docs/architecture/overview.md). Milestone 9 detail: [docs/architecture/milestone-9.md](docs/architecture/milestone-9.md). Decisions: [docs/adr](docs/adr).
+Architecture: [docs/architecture/overview.md](docs/architecture/overview.md). Milestone 10 detail: [docs/architecture/milestone-10.md](docs/architecture/milestone-10.md). Decisions: [docs/adr](docs/adr).
 
 ## Prerequisites
 
@@ -131,7 +131,7 @@ terraform -chdir=infra/azure validate
 terraform -chdir=infra/azure test
 ```
 
-Profiles are `tiny`, `dev`, and `large`. `large` is a bigger development dataset (20 vehicles, 7 days, 13440 clean telemetry rows), not a benchmark. `generate` drops and recreates the source schema, then replaces the snapshot. `ingest` extracts the current snapshot, writes `seed: null`, and does not write `anomalies.json`. `pipeline` does both, records the seed, and writes the anomaly catalog. `contract` checks that landing directory against `contracts/` and writes a report under `data/contracts/run_id=<id>/`. `bronze` runs the same check, then overwrites local Delta tables under `data/bronze/run_id=<id>/`. It does not copy `anomalies.json`. Telemetry may carry an optional `payload_kg`; this generator leaves it null. `silver` conforms that Bronze run, and `gold` writes `vehicle_activity` and `site_activity`. Invalid telemetry stays in Silver. Gold counts it and does not average it. `quality` writes the failing telemetry rows and the rows that pass. It does not read `anomalies.json` and does not rewrite Silver or Gold. `publish` sends that landing run's telemetry to Kafka after the contract check. `stream` merges the topic into `data/stream/telemetry_events` by `event_id` and then stops. A second publish of the same events leaves one row per event id. `product` publishes `fleet.vehicle_activity`, `operations.site_activity`, and `maintenance.alarm_events` from that Silver run and its quality output. Event counts use `telemetry_passed`. A reference-rule failure blocks the publication. The descriptors in `products/` name the domain as owner, version 1, freshness `snapshot`, and classification `synthetic`. `terraform test` applies `infra/azure` to a mocked AzureRM provider. The module would create `lakeforge-dev-rg` in `westeurope`, the ADLS account `lakeforgedevlake`, filesystems for landing, bronze, silver, gold, quality, and products, and the Premium workspace `lakeforge-dev-dbw`. The real `terraform plan`, `terraform apply`, and `terraform destroy` commands stay in that root for a later Azure login. They are idle, and this repository does not run them. Copy `infra/azure/terraform.tfvars.example` to `terraform.tfvars` and replace the subscription before that later apply. The example subscription is a nil UUID, and `terraform.tfvars` is gitignored.
+Profiles are `tiny`, `dev`, and `large`. `large` is a bigger development dataset (20 vehicles, 7 days, 13440 clean telemetry rows), not a benchmark. `generate` drops and recreates the source schema, then replaces the snapshot. `ingest` extracts the current snapshot, writes `seed: null`, and does not write `anomalies.json`. `pipeline` does both, records the seed, and writes the anomaly catalog. `contract` checks that landing directory against `contracts/` and writes a report under `data/contracts/run_id=<id>/`. `bronze` runs the same check, then overwrites local Delta tables under `data/bronze/run_id=<id>/`. It does not copy `anomalies.json`. Telemetry may carry an optional `payload_kg`; this generator leaves it null. `silver` conforms that Bronze run, and `gold` writes `vehicle_activity` and `site_activity`. Invalid telemetry stays in Silver. Gold counts it and does not average it. `quality` writes the failing telemetry rows and the rows that pass. It does not read `anomalies.json` and does not rewrite Silver or Gold. `publish` sends that landing run's telemetry to Kafka after the contract check. `stream` merges the topic into `data/stream/telemetry_events` by `event_id` and then stops. A second publish of the same events leaves one row per event id. `product` publishes `fleet.vehicle_activity`, `operations.site_activity`, and `maintenance.alarm_events` from that Silver run and its quality output. Event counts use `telemetry_passed`. A reference-rule failure blocks the publication. The descriptors in `products/` name the domain as owner, version 1, freshness `snapshot`, and classification `synthetic`. `terraform test` applies `infra/azure` to a mocked AzureRM provider. The module would create `lakeforge-dev-rg` in `westeurope`, the ADLS account `lakeforgedevlake` with TLS 1.2 and account keys disabled, filesystems for landing, bronze, silver, gold, quality, and products, the Premium workspace `lakeforge-dev-dbw`, and the Key Vault `lakeforge-dev-kv` with no secret values. Event Hubs is not in that root. The real `terraform plan`, `terraform apply`, and `terraform destroy` commands stay idle. Copy `infra/azure/terraform.tfvars.example` to `terraform.tfvars` and replace the subscription and tenant before that later apply. The example ids are nil UUIDs, and `terraform.tfvars` is gitignored.
 
 ## Checks
 
