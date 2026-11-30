@@ -34,6 +34,13 @@ def resolve_delta_run(
     return resolved
 
 
+def resolve_benchmarks_dir(benchmarks_dir: Path) -> Path:
+    """Return the benchmarks directory when the path does not climb out of it."""
+    if ".." in benchmarks_dir.parts:
+        raise ValueError("benchmarks directory must stay inside the benchmarks directory")
+    return benchmarks_dir.resolve()
+
+
 def resolve_lineage_dir(lineage_dir: Path) -> Path:
     """Return the lineage directory when the path does not climb out of it."""
     if ".." in lineage_dir.parts:

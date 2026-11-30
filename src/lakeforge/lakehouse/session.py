@@ -62,16 +62,35 @@ def build_session(*, warehouse_dir: Path) -> SparkSession:
                 "lakeforge.hadoop.BareLocalFs",
             )
         )
-    return configure_spark_with_delta_pip(
-        builder,
-        extra_packages=["org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.0"],
-    ).getOrCreate()
+    return (
+        configure_spark_with_delta_pip(
+            builder,
+            extra_packages=["org.apache.spark:spark-sql-kafka-0-10_2.13:4.2.0"],
+        )
+        .config("spark.jars.ivySettings", _ivy_settings_path().as_uri())
+        .getOrCreate()
+    )
+
+
+def _ivy_settings_path() -> Path:
+    """Ivy file that tries the Google Maven Central mirror before repo1.
+
+    The mirror is the fallback Apache Spark uses on GitHub Actions. A failed
+    lookup of ``spark.jars.packages`` kills the JVM with JAVA_GATEWAY_EXITED.
+    """
+    return Path(__file__).resolve().with_name("ivysettings.xml")
 
 
 def _prepare_process(warehouse_dir: Path) -> None:
     os.environ["PYSPARK_PYTHON"] = sys.executable
     os.environ["PYSPARK_DRIVER_PYTHON"] = sys.executable
     os.environ.setdefault("SPARK_LOCAL_IP", "127.0.0.1")
+    # Prefer IPv4 for the JVM that resolves spark.jars.packages. A failed lookup
+    # exits that process before it can send the gateway port.
+    prefer_ipv4 = "-Djava.net.preferIPv4Stack=true"
+    tool_options = os.environ.get("JAVA_TOOL_OPTIONS", "")
+    if prefer_ipv4 not in tool_options:
+        os.environ["JAVA_TOOL_OPTIONS"] = f"{tool_options} {prefer_ipv4}".strip()
     warehouse_dir.mkdir(parents=True, exist_ok=True)
     if sys.platform == "win32":
         _prepare_windows_hadoop()

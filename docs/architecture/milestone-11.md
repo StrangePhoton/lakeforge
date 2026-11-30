@@ -2,7 +2,7 @@
 
 Status: implemented.
 
-`lakeforge lineage --landing-run <dir>` reads the manifests that already exist and writes `data/lineage/run_id=<id>/lineage.json`. The directory comes from `LAKEFORGE_LINEAGE_DIR` and defaults to `data/lineage`. A path that climbs out of that directory is rejected.
+Layout benchmarks are [Milestone 12](milestone-12.md). `lakeforge lineage --landing-run <dir>` reads the manifests that already exist and writes `data/lineage/run_id=<id>/lineage.json`. The directory comes from `LAKEFORGE_LINEAGE_DIR` and defaults to `data/lineage`. A path that climbs out of that directory is rejected.
 
 ## What the file records
 

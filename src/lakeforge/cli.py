@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from lakeforge.config import ProfileName, Settings, load_settings
 from lakeforge.ingest.pipeline import run_generate, run_ingest, run_pipeline
+from lakeforge.lakehouse.benchmark import SCALES, run_benchmark
 from lakeforge.lakehouse.bronze import run_bronze
 from lakeforge.lakehouse.contract import run_contract
 from lakeforge.lakehouse.gold import run_gold
@@ -81,6 +82,8 @@ def main(argv: list[str] | None = None) -> int:
             if landing_run is None:
                 raise ValueError("landing run is required")
             run_lineage(settings, landing_run)
+        elif args.command == "bench":
+            run_benchmark(settings, args.scale)
         else:
             parser.error(f"unknown command {args.command}")
     except (OperationalError, ValueError, OSError) as exc:
@@ -158,6 +161,14 @@ def _build_parser() -> argparse.ArgumentParser:
     lineage.add_argument("--landing-run", type=Path, required=True)
     _add_landing_argument(lineage)
     lineage.add_argument("--lineage-dir", type=Path, default=None)
+
+    bench = commands.add_parser(
+        "bench",
+        help="Compare partitioned and unpartitioned telemetry layouts",
+    )
+    bench.add_argument("--scale", choices=tuple(SCALES), required=True)
+    bench.add_argument("--benchmarks-dir", type=Path, default=None)
+    bench.add_argument("--seed", type=int, default=None)
     return parser
 
 
@@ -193,6 +204,7 @@ def _settings_from_args(args: argparse.Namespace) -> Settings:
     stream_dir = _optional_path(args, "stream_dir")
     products_dir = _optional_path(args, "products_dir")
     lineage_dir = _optional_path(args, "lineage_dir")
+    benchmarks_dir = _optional_path(args, "benchmarks_dir")
     kafka_bootstrap = _optional_str(args, "kafka_bootstrap")
     profile = _optional_profile(args)
     anomalies = current.anomalies and not bool(getattr(args, "no_anomalies", False))
@@ -211,6 +223,7 @@ def _settings_from_args(args: argparse.Namespace) -> Settings:
         stream_dir=current.stream_dir if stream_dir is None else stream_dir,
         products_dir=current.products_dir if products_dir is None else products_dir,
         lineage_dir=current.lineage_dir if lineage_dir is None else lineage_dir,
+        benchmarks_dir=current.benchmarks_dir if benchmarks_dir is None else benchmarks_dir,
         kafka_bootstrap=(current.kafka_bootstrap if kafka_bootstrap is None else kafka_bootstrap),
         log_level=current.log_level,
         seed=current.seed if seed is None else seed,

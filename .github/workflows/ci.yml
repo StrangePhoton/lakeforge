@@ -85,6 +85,8 @@ jobs:
           java-version: "17"
 
       - name: Test
+        env:
+          JAVA_TOOL_OPTIONS: -Djava.net.preferIPv4Stack=true
         run: uv run pytest
 
   terraform:
