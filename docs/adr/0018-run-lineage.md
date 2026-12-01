@@ -28,4 +28,4 @@ Emitting OpenLineage events would use a published schema, and it would also take
 
 ## Trade-offs
 
-The record is local JSON, so it can be read without a service and it cannot be queried across runs. A later consumer can translate the file. Until then, the catalog is the lineage contract for this repository.
+The per-run file remains the record. `index.json` in the lineage directory is a projection of those files. The decision for that index is [ADR 0024](0024-lineage-run-index.md).

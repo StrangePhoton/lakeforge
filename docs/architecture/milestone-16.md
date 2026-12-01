@@ -2,6 +2,8 @@
 
 Status: implemented.
 
+The lineage run index is [Milestone 17](milestone-17.md).
+
 Integration tests that need Spark share one session-scoped fixture in `tests/integration/conftest.py`. The smoke benchmark receives that session. Each of those tests clears active streams, the catalog cache, and temporary views before and after the test. The fixture stops the session when pytest exits.
 
 A production command still creates a session and stops it when the caller does not pass one. `session.stop()` remains behind `if spark is None`. Passing a session does not transfer ownership.

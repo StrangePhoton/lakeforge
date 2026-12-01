@@ -15,7 +15,7 @@ from lakeforge.lakehouse.bronze import run_bronze
 from lakeforge.lakehouse.contract import run_contract
 from lakeforge.lakehouse.fabric import run_fabric
 from lakeforge.lakehouse.gold import run_gold
-from lakeforge.lakehouse.lineage import run_lineage
+from lakeforge.lakehouse.lineage import rebuild_lineage_index, run_lineage
 from lakeforge.lakehouse.product import run_product
 from lakeforge.lakehouse.quality import run_quality
 from lakeforge.lakehouse.query import run_query
@@ -84,6 +84,8 @@ def main(argv: list[str] | None = None) -> int:
             if landing_run is None:
                 raise ValueError("landing run is required")
             run_lineage(settings, landing_run)
+        elif args.command == "lineage-index":
+            rebuild_lineage_index(settings)
         elif args.command == "bench":
             run_benchmark(settings, args.scale)
         elif args.command == "fabric":
@@ -165,11 +167,17 @@ def _build_parser() -> argparse.ArgumentParser:
 
     lineage = commands.add_parser(
         "lineage",
-        help="Write the lineage record for one landing run",
+        help="Write the lineage record for one landing run and refresh the run index",
     )
     lineage.add_argument("--landing-run", type=Path, required=True)
     _add_landing_argument(lineage)
     lineage.add_argument("--lineage-dir", type=Path, default=None)
+
+    lineage_index = commands.add_parser(
+        "lineage-index",
+        help="Rebuild the lineage run index from the records already stored",
+    )
+    lineage_index.add_argument("--lineage-dir", type=Path, default=None)
 
     bench = commands.add_parser(
         "bench",
