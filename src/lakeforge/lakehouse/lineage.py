@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import tempfile
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -202,8 +203,10 @@ def rebuild_lineage_index(settings: Settings) -> LineageIndexResult:
     """Rebuild the run index from lineage records. Spark is not started.
 
     The index is a projection. Each ``lineage.json`` stays authoritative.
-    Validation finishes before the existing index is replaced. One writer is
-    the supported model: a later rebuild matches the directory again.
+    Validation finishes before the existing index is replaced. The temporary
+    file has a unique name in the lineage directory. One writer is the
+    supported model: a later rebuild matches the directory again. A unique
+    temporary name does not stop a later writer from publishing a stale read.
     """
     root = resolve_lineage_dir(settings.lineage_dir)
     runs = _index_runs(root)
@@ -389,9 +392,19 @@ def _require_int(value: Any) -> int:
 
 
 def _replace_atomic(path: Path, text: str) -> None:
-    temporary = path.with_name(f".{path.name}.tmp")
+    handle = tempfile.NamedTemporaryFile(
+        mode="w",
+        encoding="utf-8",
+        newline="\n",
+        dir=path.parent,
+        prefix=f".{path.name}.",
+        suffix=".tmp",
+        delete=False,
+    )
+    temporary = Path(handle.name)
     try:
-        temporary.write_text(text, encoding="utf-8")
+        with handle:
+            handle.write(text)
         os.replace(temporary, path)
     finally:
         if temporary.exists():

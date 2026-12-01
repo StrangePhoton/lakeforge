@@ -190,6 +190,36 @@ def test_empty_lineage_directory_writes_an_empty_index(tmp_path: Path) -> None:
     assert (settings.lineage_dir / "notes.txt").read_text(encoding="utf-8") == "keep"
 
 
+def test_replacement_uses_a_distinct_temporary_file(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = _settings(tmp_path)
+    _write_full(settings, _FULL)
+    seen: list[Path] = []
+    real_replace = os.replace
+
+    def _record(source: str | os.PathLike[str], destination: str | os.PathLike[str]) -> None:
+        seen.append(Path(source))
+        real_replace(source, destination)
+
+    monkeypatch.setattr(os, "replace", _record)
+    first = rebuild_lineage_index(settings).index_path.read_bytes()
+    second = rebuild_lineage_index(settings).index_path.read_bytes()
+
+    assert first == second
+    assert len(seen) == 2
+    assert seen[0] != seen[1]
+    lineage_dir = settings.lineage_dir.resolve()
+    for temporary in seen:
+        assert temporary.parent == lineage_dir
+        assert temporary.name.startswith(".index.json.")
+        assert temporary.name.endswith(".tmp")
+        assert temporary.name != ".index.json.tmp"
+        assert not temporary.exists()
+    assert list(lineage_dir.glob(".index.json.*.tmp")) == []
+
+
 def test_failed_replacement_keeps_the_previous_index(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -198,9 +228,11 @@ def test_failed_replacement_keeps_the_previous_index(
     _write_full(settings, _FULL)
     index_path = rebuild_lineage_index(settings).index_path
     previous = index_path.read_bytes()
+    seen: list[Path] = []
 
     def _fail_replace(source: str | os.PathLike[str], destination: str | os.PathLike[str]) -> None:
-        del source, destination
+        del destination
+        seen.append(Path(source))
         raise OSError("replace failed")
 
     monkeypatch.setattr(os, "replace", _fail_replace)
@@ -209,7 +241,10 @@ def test_failed_replacement_keeps_the_previous_index(
         rebuild_lineage_index(settings)
 
     assert index_path.read_bytes() == previous
-    assert not (settings.lineage_dir / ".index.json.tmp").exists()
+    assert len(seen) == 1
+    assert seen[0].parent == settings.lineage_dir.resolve()
+    assert not seen[0].exists()
+    assert list(settings.lineage_dir.glob(".index.json.*.tmp")) == []
 
 
 def test_cli_rebuilds_the_index_without_a_landing_run(

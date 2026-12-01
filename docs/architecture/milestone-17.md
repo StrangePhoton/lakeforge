@@ -16,7 +16,7 @@ The shared Spark test session is [Milestone 16](milestone-16.md). `lakeforge lin
 
 Runs are sorted by `run_id`. Stages stay in pipeline order. The JSON is written with sorted keys and a trailing newline. Edges are not repeated; they remain in each lineage file and in `lineage/graph.json`.
 
-The command reads the lineage files, validates them, and then replaces `index.json` with `os.replace`. Validation or replacement failure leaves the previous index in place. Rebuilding after a run directory is removed drops that run. An empty lineage directory writes `{"runs": []}`. Spark is not started. No package was added.
+The command reads the lineage files and validates them before it publishes. Publication writes a uniquely named temporary file in the lineage directory and then calls `os.replace`. A reader of `index.json` sees the previous complete file or the new one. The command does not call `fsync`, so this is atomic publication of one file and not a crash-durability barrier. Validation or replacement failure leaves the previous index in place and deletes the temporary file on an ordinary exception. Rebuilding after a run directory is removed drops that run. An empty lineage directory writes `{"runs": []}`. Spark is not started. No package was added.
 
 ## Failure status
 
@@ -24,10 +24,10 @@ The command reads the lineage files, validates them, and then replaces `index.js
 
 ## Writer model
 
-One writer is the supported model. Concurrent rebuilds replace complete files, and the last replacement remains. A rebuild that starts before another `lineage.json` is visible omits that run until the index is rebuilt again. There is no lock.
+One writer is the supported model. Each rebuild uses its own temporary file, so two writers do not share one temporary path. Concurrent rebuilds can still publish a stale snapshot: the last `os.replace` remains, even when that writer listed the directory too early. A later single-writer rebuild matches the lineage files again. There is no lock.
 
 The decision is in [ADR 0024](../adr/0024-lineage-run-index.md).
 
 ## What stays out
 
-No change to medallion processing, contracts, product publication, or `lakeforge query`. OpenTelemetry, Prometheus, Grafana, OpenLineage, Kubernetes, and a live Azure apply stay out.
+No change to medallion processing, contracts, product publication, or `lakeforge query`. OpenTelemetry, Prometheus, Grafana, and OpenLineage stay out because the lineage files already hold the counts, and running a collector or a dashboard is a larger operation than this local index. A batch command can export telemetry before it exits; that possibility is not the reason they stay out. Kubernetes and a live Azure apply stay out.
